@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZIDDAN.STEGO</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════
+       HALAMAN 0 — MENU UTAMA
+  ═══════════════════════════════════════════ -->
+  <div class="page active" id="page-menu">
+    <header class="site-header">
+      <h1 class="logo">ZIDDAN<span class="dot">.</span>STEGO</h1>
+      <p class="header-sub">ElGamal Cipher &amp; LSB Steganography Engine</p>
+    </header>
+    <div class="divider-line"></div>
+
+    <main class="menu-main">
+      <div class="menu-grid menu-grid-3">
+
+        <button class="menu-card" id="btn-goto-enk">
+          <div class="menu-card-icon">⬡</div>
+          <div class="menu-card-body">
+            <div class="menu-card-title">ENKRIPSI &amp; HIDING</div>
+            <div class="menu-card-desc">Enkripsi pesan dengan ElGamal (p &amp; g digenerate otomatis), lalu sembunyikan ke dalam gambar menggunakan metode LSB.</div>
+          </div>
+          <div class="menu-card-arrow">→</div>
+        </button>
+
+        <button class="menu-card" id="btn-goto-dek">
+          <div class="menu-card-icon">⬡</div>
+          <div class="menu-card-body">
+            <div class="menu-card-title">DEKRIPSI &amp; EKSTRAKSI</div>
+            <div class="menu-card-desc">Ekstrak pesan tersembunyi dari gambar stego, lalu dekripsi ciphertext ElGamal kembali ke teks asli.</div>
+          </div>
+          <div class="menu-card-arrow">→</div>
+        </button>
+
+        <button class="menu-card" id="btn-goto-hist">
+          <div class="menu-card-icon">▦</div>
+          <div class="menu-card-body">
+            <div class="menu-card-title">HISTOGRAM, PSNR &amp; MSE</div>
+            <div class="menu-card-desc">Analisis distribusi pixel RGB gambar cover &amp; stego. Hitung PSNR &amp; MSE untuk mengukur kualitas steganografi.</div>
+          </div>
+          <div class="menu-card-arrow">→</div>
+        </button>
+
+      </div>
+
+      <div class="menu-footer-note">
+        <span>// Berjalan sepenuhnya di browser — tidak ada data yang dikirim ke server</span>
+      </div>
+    </main>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       HALAMAN 1 — ENKRIPSI + HIDING
+  ═══════════════════════════════════════════ -->
+  <div class="page" id="page-enkripsi">
+    <header class="site-header">
+      <div class="header-left">
+        <h1 class="logo">ZIDDAN<span class="dot">.</span>STEGO</h1>
+        <span class="page-badge">ENKRIPSI &amp; HIDING</span>
+      </div>
+      <button class="btn-back" id="back-from-enk">← KEMBALI</button>
+    </header>
+    <div class="divider-line"></div>
+
+    <main class="page-main" id="tab-enkripsi">
+
+      <!-- ── BAGIAN 1: ENKRIPSI ELGAMAL ── -->
+      <div class="section-title-row">
+        <h2 class="section-title">01 — Enkripsi <span class="green">ElGamal</span></h2>
+        <p class="section-sub">Bilangan prima p dan generator g di-generate otomatis oleh sistem. Masukkan kunci rahasia x lalu enkripsi pesan.</p>
+      </div>
+
+      <div class="two-col-layout">
+        <!-- LEFT: Parameter -->
+        <div class="panel">
+          <div class="panel-title">— Generate Parameter Kunci Otomatis</div>
+
+          <!-- Tombol Generate -->
+          <div class="generate-row">
+            <button class="btn-generate" id="btn-generate-pg">⟳ GENERATE P &amp; G BARU</button>
+            <span class="generate-hint">p &amp; g digenerate acak (safe prime ≥ 300)</span>
+          </div>
+
+          <!-- Tampilan p & g hasil generate -->
+          <div class="pg-display-box" id="enk-pg-box" style="display:none">
+            <div class="pg-row">
+              <span class="pg-label">BILANGAN PRIMA (p)</span>
+              <span class="pg-value" id="enk-p-display">—</span>
+            </div>
+            <div class="pg-row">
+              <span class="pg-label">GENERATOR (g)</span>
+              <span class="pg-value" id="enk-g-display">—</span>
+            </div>
+          </div>
+
+          <!-- Input kunci rahasia x -->
+          <div class="field-group">
+            <label>KUNCI RAHASIA (X)</label>
+            <input type="number" id="enk-x" value="22" min="1" placeholder="Masukkan kunci rahasia x..." />
+          </div>
+
+          <!-- Input pesan -->
+          <div class="field-group">
+            <label>PESAN TEKS</label>
+            <input type="text" id="enk-pesan" placeholder="Ketik pesan yang ingin dienkripsi..." class="input-wide" />
+          </div>
+
+          <!-- Kunci publik y hasil hitung -->
+          <div class="pubkey-bar" id="enk-pubkey" style="display:none">
+            <span class="pk-label">Kunci Publik y =</span>
+            <span class="pk-val" id="enk-y-val">—</span>
+          </div>
+
+          <!-- Catatan untuk dekripsi -->
+          <div class="note-box" id="enk-dekripsi-note" style="display:none">
+            <div class="note-title">⚠ CATATAN UNTUK DEKRIPSI</div>
+            <div class="note-row">
+              <span class="note-key">Nilai p :</span>
+              <span class="note-val" id="enk-note-p">—</span>
+            </div>
+            <div class="note-row">
+              <span class="note-key">Nilai x :</span>
+              <span class="note-val" id="enk-note-x">—</span>
+            </div>
+            <div class="note-hint">Simpan nilai p dan x ini untuk digunakan pada proses dekripsi.</div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Output -->
+        <div class="panel panel-flex">
+          <div class="panel-title">— Output Enkripsi</div>
+          <div class="output-placeholder" id="enk-placeholder">
+            <span>// Generate p &amp; g terlebih dahulu,<br>lalu tekan ENKRIPSI</span>
+          </div>
+          <div class="cipher-box" id="enk-cipher-box" style="display:none">
+            <div class="box-label">CIPHERTEXT HASIL</div>
+            <div class="cipher-text" id="enk-cipher-out"></div>
+            <div class="timing-line" id="enk-timing"></div>
+          </div>
+          <div class="panel-actions">
+            <button class="btn-secondary" id="btn-copy-cipher" style="display:none">⎘ SALIN CIPHER</button>
+            <button class="btn-primary" id="btn-enkripsi">ENKRIPSI →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABLE Enkripsi -->
+      <div class="result-panel" id="enk-result" style="display:none">
+        <div class="result-panel-header">
+          <span>— Tabel Proses Enkripsi per Karakter</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th><th>Char</th><th>M (ASCII)</th><th>k (ephemeral)</th>
+                <th>a = g^k mod p</th><th>s = y^k mod p</th><th>b = (s·M) mod p</th>
+              </tr>
+            </thead>
+            <tbody id="enk-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── BAGIAN 2: HIDING (STEGANOGRAFI) ── -->
+      <div class="section-divider"></div>
+
+      <div class="section-title-row">
+        <h2 class="section-title">02 — Hiding <span class="green">Steganografi LSB</span></h2>
+        <p class="section-sub">Sembunyikan pesan ke dalam gambar cover. Ciphertext dari langkah 01 akan otomatis digunakan, atau isi manual.</p>
+      </div>
+
+      <div class="two-col-layout" id="sub-hiding">
+        <div class="panel">
+          <div class="panel-title">— Source Image</div>
+          <div class="img-frame" id="upload-zone-hide">
+            <input type="file" id="img-input-hide" accept="image/*" hidden />
+            <div class="upload-content">
+              <div class="frame-placeholder">No Image Selected</div>
+              <div class="frame-hint">Klik atau seret gambar ke sini</div>
+            </div>
+            <img id="preview-hide" class="img-preview" style="display:none" alt="preview" />
+          </div>
+          <div class="file-label-row">Pilih Gambar Cover</div>
+          <div class="file-input-row" id="filebtn-hide">
+            <span class="browse-btn">Browse...</span>
+            <span class="file-name" id="fname-hide">No file selected.</span>
+          </div>
+        </div>
+
+        <div class="panel panel-flex">
+          <div class="panel-title">— Pesan &amp; Output</div>
+          <div class="field-group">
+            <label>PESAN YANG AKAN DISEMBUNYIKAN</label>
+            <textarea id="stego-pesan" placeholder="Pesan akan otomatis terisi dari hasil enkripsi di atas, atau isi manual..." rows="4"></textarea>
+          </div>
+          <div class="status-box" id="hiding-status-box" style="display:none">
+            <div class="status-line green-text">&gt; Pesan berhasil disembunyikan.</div>
+            <div class="status-line dim-text">&gt; Ukuran pesan : <span id="info-msg-size">—</span></div>
+            <div class="status-line dim-text">&gt; Bit disisipkan: <span id="info-bits">—</span></div>
+            <div class="status-line dim-text">&gt; Waktu proses : <span id="info-time-hide">—</span></div>
+          </div>
+          <div class="panel-actions">
+            <button class="btn-primary" id="btn-hiding">HIDE DATA →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas + Download -->
+      <div class="hiding-result" id="hiding-result" style="display:none">
+        <div class="panel">
+          <div class="panel-title">— Gambar Stego Output</div>
+          <div class="canvas-wrap">
+            <canvas id="stego-canvas"></canvas>
+          </div>
+          <div class="panel-actions" style="margin-top:1rem">
+            <button class="btn-download" id="btn-download-stego">⬇ DOWNLOAD STEGO IMAGE (.PNG)</button>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div><!-- /page-enkripsi -->
+
+  <!-- ═══════════════════════════════════════════
+       HALAMAN 2 — DEKRIPSI + EKSTRAKSI
+  ═══════════════════════════════════════════ -->
+  <div class="page" id="page-dekripsi">
+    <header class="site-header">
+      <div class="header-left">
+        <h1 class="logo">ZIDDAN<span class="dot">.</span>STEGO</h1>
+        <span class="page-badge">DEKRIPSI &amp; EKSTRAKSI</span>
+      </div>
+      <button class="btn-back" id="back-from-dek">← KEMBALI</button>
+    </header>
+    <div class="divider-line"></div>
+
+    <main class="page-main" id="tab-dekripsi">
+
+      <!-- ── BAGIAN 1: EKSTRAKSI ── -->
+      <div class="section-title-row">
+        <h2 class="section-title">01 — Ekstraksi <span class="green">Gambar Stego</span></h2>
+        <p class="section-sub">Upload gambar stego untuk mengambil pesan tersembunyi. Hasil ekstraksi otomatis masuk ke kolom dekripsi.</p>
+      </div>
+
+      <div class="two-col-layout" id="sub-ekstraksi">
+        <div class="panel">
+          <div class="panel-title">— Stego Image</div>
+          <div class="img-frame" id="upload-zone-ext">
+            <input type="file" id="img-input-ext" accept="image/*" hidden />
+            <div class="upload-content">
+              <div class="frame-placeholder">No Stego Image</div>
+              <div class="frame-hint">Klik atau seret gambar stego ke sini</div>
+            </div>
+            <img id="preview-ext" class="img-preview" style="display:none" alt="preview" />
+          </div>
+          <div class="file-label-row">Input Gambar Stego</div>
+          <div class="file-input-row" id="filebtn-ext">
+            <span class="browse-btn">Browse...</span>
+            <span class="file-name" id="fname-ext">No file selected.</span>
+          </div>
+        </div>
+
+        <div class="panel panel-flex">
+          <div class="panel-title">— Extraction Settings</div>
+          <div class="status-box" id="ext-status-init">
+            <div class="status-line green-text">&gt; Menunggu input gambar...</div>
+            <div class="status-line green-text">&gt; Siap untuk ekstraksi.</div>
+          </div>
+          <div class="stego-result" id="ekstraksi-result" style="display:none">
+            <div class="field-group">
+              <label>PESAN DIEKSTRAK</label>
+              <div class="extracted-text" id="ext-pesan-out"></div>
+              <div class="timing-line" id="ext-timing"></div>
+            </div>
+          </div>
+          <div class="panel-actions">
+            <button class="btn-primary" id="btn-ekstraksi">EXTRACT DATA →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── BAGIAN 2: DEKRIPSI ELGAMAL ── -->
+      <div class="section-divider"></div>
+
+      <div class="section-title-row">
+        <h2 class="section-title">02 — Dekripsi <span class="green">ElGamal</span></h2>
+        <p class="section-sub">Masukkan nilai p dan x yang didapat dari proses enkripsi. Ciphertext otomatis terisi dari hasil ekstraksi.</p>
+      </div>
+
+      <div class="two-col-layout">
+        <div class="panel">
+          <div class="panel-title">— Parameter Dekripsi</div>
+          <div class="info-box-dek">
+            <span class="info-icon">ℹ</span>
+            <span>Gunakan nilai <strong>p</strong> dan <strong>x</strong> yang tampil di halaman Enkripsi setelah proses enkripsi selesai.</span>
+          </div>
+          <div class="field-row two-col">
+            <div class="field-group">
+              <label>BILANGAN PRIMA (P)</label>
+              <input type="text" id="dek-p" placeholder="Tempel nilai p dari enkripsi..." />
+            </div>
+            <div class="field-group">
+              <label>KUNCI RAHASIA (X)</label>
+              <input type="number" id="dek-x" value="22" min="1" />
+            </div>
+          </div>
+          <div class="field-group">
+            <label>CIPHERTEXT (FORMAT: (A,B) (A,B) ...)</label>
+            <input type="text" id="dek-cipher" placeholder="Terisi otomatis dari hasil ekstraksi, atau isi manual..." class="input-wide" />
+          </div>
+        </div>
+
+        <div class="panel panel-flex">
+          <div class="panel-title">— Output Dekripsi</div>
+          <div class="output-placeholder" id="dek-placeholder">
+            <span>// Tekan DEKRIPSI untuk memproses</span>
+          </div>
+          <div class="plain-box" id="dek-plain-box" style="display:none">
+            <div class="box-label">PLAINTEXT HASIL</div>
+            <div class="plain-text" id="dek-plain-out"></div>
+            <div class="timing-line" id="dek-timing"></div>
+          </div>
+          <div class="panel-actions">
+            <button class="btn-primary" id="btn-dekripsi">DEKRIPSI →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABLE Dekripsi -->
+      <div class="result-panel" id="dek-result" style="display:none">
+        <div class="result-panel-header">
+          <span>— Tabel Proses Dekripsi per Karakter</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th><th>Cipher (a, b)</th><th>s = a^x mod p</th>
+                <th>s⁻¹ mod p</th><th>M = (b·s⁻¹) mod p</th><th>Char</th>
+              </tr>
+            </thead>
+            <tbody id="dek-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+  </div><!-- /page-dekripsi -->
+
+  <!-- ═══════════════════════════════════════════
+       HALAMAN 3 — HISTOGRAM, PSNR & MSE
+  ═══════════════════════════════════════════ -->
+  <div class="page" id="page-histogram">
+    <header class="site-header">
+      <div class="header-left">
+        <h1 class="logo">ZIDDAN<span class="dot">.</span>STEGO</h1>
+        <span class="page-badge">HISTOGRAM, PSNR &amp; MSE</span>
+      </div>
+      <button class="btn-back" id="back-from-hist">← KEMBALI</button>
+    </header>
+    <div class="divider-line"></div>
+
+    <main class="page-main" id="tab-histogram">
+
+      <!-- ── Upload dua gambar ── -->
+      <div class="section-title-row">
+        <h2 class="section-title">01 — Upload <span class="green">Gambar</span></h2>
+        <p class="section-sub">Upload gambar asli (cover) dan gambar stego untuk menampilkan histogram serta menghitung PSNR &amp; MSE.</p>
+      </div>
+
+      <div class="two-col-layout">
+        <div class="panel">
+          <div class="panel-title">— Gambar Asli (Cover Original)</div>
+          <div class="img-frame" id="upload-zone-h-asli">
+            <input type="file" id="img-input-h-asli" accept="image/*" hidden />
+            <div class="upload-content">
+              <div class="frame-placeholder">No Original Image</div>
+              <div class="frame-hint">Upload gambar asli sebelum proses hiding</div>
+            </div>
+            <img id="preview-h-asli" class="img-preview" style="display:none" alt="preview original" />
+          </div>
+          <div class="file-label-row">Gambar Asli / Cover</div>
+          <div class="file-input-row" id="filebtn-h-asli">
+            <span class="browse-btn">Browse...</span>
+            <span class="file-name" id="fname-h-asli">No file selected.</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">— Gambar Stego (Setelah Hiding)</div>
+          <div class="img-frame" id="upload-zone-h-stego">
+            <input type="file" id="img-input-h-stego" accept="image/*" hidden />
+            <div class="upload-content">
+              <div class="frame-placeholder">No Stego Image</div>
+              <div class="frame-hint">Upload gambar stego output (.png)</div>
+            </div>
+            <img id="preview-h-stego" class="img-preview" style="display:none" alt="preview stego" />
+          </div>
+          <div class="file-label-row">Gambar Stego</div>
+          <div class="file-input-row" id="filebtn-h-stego">
+            <span class="browse-btn">Browse...</span>
+            <span class="file-name" id="fname-h-stego">No file selected.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Histogram Asli ── -->
+      <div class="section-divider"></div>
+      <div class="section-title-row">
+        <h2 class="section-title">02 — Histogram <span class="green">Gambar Asli</span></h2>
+        <p class="section-sub">Distribusi intensitas pixel per channel RGB pada gambar cover. Otomatis tampil setelah gambar diupload.</p>
+      </div>
+      <div class="histogram-wrapper">
+        <div class="hist-empty-state" id="hist-asli-empty">
+          <div class="hist-empty-icon">▦</div>
+          <div class="hist-empty-text">Upload gambar asli pada bagian atas untuk menampilkan histogram.</div>
+        </div>
+        <div id="hist-asli-content" style="display:none">
+          <div class="hist-info-bar">
+            <span class="hist-chip" id="hist-asli-chip-dim">—</span>
+            <span class="hist-chip" id="hist-asli-chip-px">—</span>
+            <span class="hist-chip" id="hist-asli-chip-mean">—</span>
+            <button class="btn-secondary btn-sm" id="btn-regen-hist-asli">↻ REFRESH</button>
+          </div>
+          <div class="hist-channels-grid">
+            <div class="hist-channel-card">
+              <div class="hist-channel-hdr red-hdr">
+                <span class="hist-ch-name">RED CHANNEL (ASLI)</span>
+                <span class="hist-ch-peak" id="hist-asli-r-peak">Peak: —</span>
+              </div>
+              <canvas id="hist-asli-r" class="hist-canvas"></canvas>
+              <div class="hist-x-axis"><span>0</span><span>64</span><span>128</span><span>192</span><span>255</span></div>
+            </div>
+            <div class="hist-channel-card">
+              <div class="hist-channel-hdr green-hdr">
+                <span class="hist-ch-name">GREEN CHANNEL (ASLI)</span>
+                <span class="hist-ch-peak" id="hist-asli-g-peak">Peak: —</span>
+              </div>
+              <canvas id="hist-asli-g" class="hist-canvas"></canvas>
+              <div class="hist-x-axis"><span>0</span><span>64</span><span>128</span><span>192</span><span>255</span></div>
+            </div>
+            <div class="hist-channel-card">
+              <div class="hist-channel-hdr blue-hdr">
+                <span class="hist-ch-name">BLUE CHANNEL (ASLI)</span>
+                <span class="hist-ch-peak" id="hist-asli-b-peak">Peak: —</span>
+              </div>
+              <canvas id="hist-asli-b" class="hist-canvas"></canvas>
+              <div class="hist-x-axis"><span>0</span><span>64</span><span>128</span><span>192</span><span>255</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Histogram Stego ── -->
+      <div class="section-divider"></div>
+      <div class="section-title-row">
+        <h2 class="section-title">03 — Histogram <span class="green">Gambar Stego</span></h2>
+        <p class="section-sub">Distribusi intensitas pixel per channel RGB pada gambar stego. Otomatis tampil setelah gambar diupload.</p>
+      </div>
+      <div class="histogram-wrapper">
+        <div class="hist-empty-state" id="hist-stego-empty">
+          <div class="hist-empty-icon">▦</div>
+          <div class="hist-empty-text">Upload gambar stego pada bagian atas untuk menampilkan histogram.</div>
+        </div>
+        <div id="hist-stego-content" style="display:none">
+          <div class="hist-info-bar">
+            <span class="hist-chip" id="hist-stego-chip-dim">—</span>
+            <span class="hist-chip" id="hist-stego-chip-px">—</span>
+            <span class="hist-chip" id="hist-stego-chip-mean">—</span>
+            <button class="btn-secondary btn-sm" id="btn-regen-hist-stego">↻ REFRESH</button>
+          </div>
+          <div class="hist-channels-grid">
+            <div class="hist-channel-card">
+              <div class="hist-channel-hdr red-hdr">
+                <span class="hist-ch-name">RED CHANNEL (STEGO)</span>
+                <span class="hist-ch-peak" id="hist-stego-r-peak">Peak: —</span>
+              </div>
+              <canvas id="hist-stego-r" class="hist-canvas"></canvas>
+              <div class="hist-x-axis"><span>0</span><span>64</span><span>128</span><span>192</span><span>255</span></div>
+            </div>
+            <div class="hist-channel-card">
+              <div class="hist-channel-hdr green-hdr">
+                <span class="hist-ch-name">GREEN CHANNEL (STEGO)</span>
+                <span class="hist-ch-peak" id="hist-stego-g-peak">Peak: —</span>
+              </div>
+              <canvas id="hist-stego-g" class="hist-canvas"></canvas>
+              <div class="hist-x-axis"><span>0</span><span>64</span><span>128</span><span>192</span><span>255</span></div>
+            </div>
+            <div class="hist-channel-card">
+              <div class="hist-channel-hdr blue-hdr">
+                <span class="hist-ch-name">BLUE CHANNEL (STEGO)</span>
+                <span class="hist-ch-peak" id="hist-stego-b-peak">Peak: —</span>
+              </div>
+              <canvas id="hist-stego-b" class="hist-canvas"></canvas>
+              <div class="hist-x-axis"><span>0</span><span>64</span><span>128</span><span>192</span><span>255</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PSNR & MSE ── -->
+      <div class="section-divider"></div>
+      <div class="section-title-row">
+        <h2 class="section-title">04 — Analisis Kualitas <span class="green">PSNR &amp; MSE</span></h2>
+        <p class="section-sub">Bandingkan gambar asli dengan gambar stego untuk mengukur seberapa besar perubahan kualitas akibat penyembunyian data.</p>
+      </div>
+
+      <div class="psnr-action-row">
+        <button class="btn-primary btn-psnr" id="btn-hitung-psnr">⬡ HITUNG PSNR &amp; MSE →</button>
+      </div>
+
+      <div id="psnr-result" style="display:none">
+        <div class="psnr-metrics-grid">
+          <div class="metric-card">
+            <div class="metric-top-stripe stripe-red"></div>
+            <div class="metric-abbr">MSE</div>
+            <div class="metric-label-full">Mean Squared Error</div>
+            <div class="metric-value blue-val" id="psnr-mse-val">—</div>
+            <div class="metric-formula">1/N · Σ (f − g)²</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-top-stripe stripe-green"></div>
+            <div class="metric-abbr">PSNR</div>
+            <div class="metric-label-full">Peak Signal-to-Noise Ratio</div>
+            <div class="metric-value green-val" id="psnr-psnr-val">—</div>
+            <div class="metric-formula">20 · log₁₀ (255 / √MSE)</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-top-stripe stripe-blue"></div>
+            <div class="metric-abbr">KUALITAS</div>
+            <div class="metric-label-full">Interpretasi Hasil</div>
+            <div class="metric-interp" id="psnr-interp-text">—</div>
+            <div class="metric-badge" id="psnr-interp-badge">—</div>
+          </div>
+        </div>
+        <div class="psnr-detail-panel">
+          <div class="psnr-detail-header">— Detail Pengukuran</div>
+          <div class="psnr-detail-body">
+            <div class="psnr-detail-row">
+              <span class="pd-key">Gambar Asli</span>
+              <span class="pd-val" id="psnr-detail-fname-asli">—</span>
+            </div>
+            <div class="psnr-detail-row">
+              <span class="pd-key">Gambar Stego</span>
+              <span class="pd-val" id="psnr-detail-fname-stego">—</span>
+            </div>
+            <div class="psnr-detail-row">
+              <span class="pd-key">Dimensi Gambar</span>
+              <span class="pd-val" id="psnr-detail-dim">—</span>
+            </div>
+            <div class="psnr-detail-row">
+              <span class="pd-key">Total Pixel</span>
+              <span class="pd-val" id="psnr-detail-totalpx">—</span>
+            </div>
+            <div class="psnr-detail-row">
+              <span class="pd-key">Max Pixel Value</span>
+              <span class="pd-val">255 (8-bit)</span>
+            </div>
+            <div class="psnr-detail-row">
+              <span class="pd-key">Waktu Proses</span>
+              <span class="pd-val" id="psnr-detail-time">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div><!-- /page-histogram -->
+
+  <footer class="site-footer">
+    ZIDDAN.STEGO — ElGamal &amp; LSB Steganography &bull; Runs fully in-browser
+  </footer>
+
+  <div class="toast" id="toast"></div>
+  <script src="script.js"></script>
+</body>
+</html>
